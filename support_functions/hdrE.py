@@ -1,0 +1,1 @@
+# script to calculate solar weighted emissivity and plot
