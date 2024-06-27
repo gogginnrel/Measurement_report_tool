@@ -125,58 +125,58 @@ class Report:
                     data_table.add_row(key, output, output, output, output, output)
                 
                 data_table.add_hline()
+            
+
+        with doc.create(Section('Discussion')):
+            doc.append('Enter data discussion and observations.')
+            
+        doc.append(NewPage())
+        with doc.create(Section('Appendix A: Instruments')):
+            doc.append('The instruments used include a PerkinElmer Lambda 1050 Spectrophotometer (L1050), a Device and Services 15R USB Portable Specular Reflectometer (D&S), and a Solar Optics Corporation 410 Series Portable Reflectometer (SOC). General characteristics of each measurement are provided in Table 4 and are fully detailed in the proceeding sections.')
+            doc.append(LineBreak())
+            with doc.create(Tabular('|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|')) as table:
+                table.add_hline()
+                table.add_row(('Instrument', 'Measurement Type', 'Wavelength\nRanges', 'Incidence\nAngle', 'Measured Spot\nSize', 'Acceptance\nAperture'))
+                table.add_hline()
+                table.add_row(('Lambda 1050+', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
+                table.add_hline()
+                table.add_row(('D&S 15 RGB', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
+                table.add_hline()
+                table.add_row(('SOC 410 Solar', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
+                table.add_hline()
+
+
+        with doc.create(Section('Appendix B: Measurement and Analysis Procedure')):
+            with doc.create(Subsection('Sample Preparation')):
+                doc.append('Mirror washing')
+            with doc.create(Subsection('Instrument Setup and Calibration')):
+                with doc.create(Subsubsection('Surface Optics Portable Reflectometer: 410-Solar')):
+                    doc.append('soc')
+                with doc.create(Subsubsection('Devices and Services Specular Reflectometer: 15-RGB')):
+                    doc.append('dns')
+                with doc.create(Subsubsection('PerkinElmer Spectrometer: L1050+')):
+                    doc.append('l1050')
+            with doc.create(Subsection('Results Calculation')):
+                with doc.create(Subsubsection('Solar-weighted Value')):
+                    doc.append('swv')
+                with doc.create(Subsubsection('Mirror Specularity')):
+                    doc.append('specularity rms')
+                with doc.create(Subsubsection('Uncertainty')):
+                    doc.append('uncertainty')
+        
+        doc.append(NewPage())
+        with doc.create(Section('References')):
+            doc.append('Refs')
 
         doc.generate_pdf(self.data_directory/self.file_title, clean_tex=False, compiler='pdflatex')
-            
 
-        # with doc.create(Section('Discussion')):
-        #     doc.append('Enter data discussion and observations.')
-            
-        # doc.append(NewPage())
-        # with doc.create(Section('Appendix A: Instruments')):
-        #     doc.append('The instruments used include a PerkinElmer Lambda 1050 Spectrophotometer (L1050), a Device and Services 15R USB Portable Specular Reflectometer (D&S), and a Solar Optics Corporation 410 Series Portable Reflectometer (SOC). General characteristics of each measurement are provided in Table 4 and are fully detailed in the proceeding sections.')
-        #     doc.append(LineBreak())
-        #     with doc.create(Tabular('|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|')) as table:
-        #         table.add_hline()
-        #         table.add_row(('Instrument', 'Measurement Type', 'Wavelength\nRanges', 'Incidence\nAngle', 'Measured Spot\nSize', 'Acceptance\nAperture'))
-        #         table.add_hline()
-        #         table.add_row(('Lambda 1050+', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
-        #         table.add_hline()
-        #         table.add_row(('D&S 15 RGB', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
-        #         table.add_hline()
-        #         table.add_row(('SOC 410 Solar', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
-        #         table.add_hline()
-
-
-        # with doc.create(Section('Appendix B: Measurement and Analysis Procedure')):
-        #     with doc.create(Subsection('Sample Preparation')):
-        #         doc.append('Mirror washing')
-        #     with doc.create(Subsection('Instrument Setup and Calibration')):
-        #         with doc.create(Subsubsection('Surface Optics Portable Reflectometer: 410-Solar')):
-        #             doc.append('soc')
-        #         with doc.create(Subsubsection('Devices and Services Specular Reflectometer: 15-RGB')):
-        #             doc.append('dns')
-        #         with doc.create(Subsubsection('PerkinElmer Spectrometer: L1050+')):
-        #             doc.append('l1050')
-        #     with doc.create(Subsection('Results Calculation')):
-        #         with doc.create(Subsubsection('Solar-weighted Value')):
-        #             doc.append('swv')
-        #         with doc.create(Subsubsection('Mirror Specularity')):
-        #             doc.append('specularity rms')
-        #         with doc.create(Subsubsection('Uncertainty')):
-        #             doc.append('uncertainty')
-        
-        # doc.append(NewPage())
-        # with doc.create(Section('References')):
-        #     doc.append('Refs')
-
-            # with doc.create(Subsection('Table of something')):
-            #     with doc.create(Tabular('rc|cl')) as table:
-            #         table.add_hline()
-            #         table.add_row((1, 2, 3, 4))
-            #         table.add_hline(1, 2)
-            #         table.add_empty_row()
-            #         table.add_row((4, 5, 6, 7))
+        #     with doc.create(Subsection('Table of something')):
+        #         with doc.create(Tabular('rc|cl')) as table:
+        #             table.add_hline()
+        #             table.add_row((1, 2, 3, 4))
+        #             table.add_hline(1, 2)
+        #             table.add_empty_row()
+        #             table.add_row((4, 5, 6, 7))
 
         # a = np.array([[100, 10, 20]]).T
         # M = np.matrix([[2, 3, 4],
