@@ -5,6 +5,8 @@ from scipy import stats
 import pandas as pd
 import matplotlib.pyplot as plt
 from itertools import cycle
+from natsort import natsorted
+
 # measurement classes
 
 class ReflectanceData:
@@ -249,16 +251,16 @@ class ReportData:
         self.soc_flag = self.dns_flag = self.lambda_flag = self.photo_flag = 1
         self.data_directory = data_directory
         self.soc_directory = data_directory/'soc'
-        if not os.listdir(self.soc_directory):
+        if not os.path.isdir(self.soc_directory) or not os.listdir(self.soc_directory):
             self.soc_flag = 0
         self.dns_directory = data_directory/'dns'
-        if not os.listdir(self.dns_directory):
+        if not os.path.isdir(self.dns_directory) or not os.listdir(self.dns_directory):
             self.dns_flag = 0
         self.lambda_directory = data_directory/'lambda1050'
-        if not os.listdir(self.lambda_directory):
+        if not os.path.isdir(self.lambda_directory) or not os.listdir(self.lambda_directory):
             self.lambda_flag = 0
         self.photo_directory = data_directory/'photos'
-        if not os.listdir(self.photo_directory):
+        if not os.path.isdir(self.photo_directory) or not os.listdir(self.photo_directory):
             self.photo_flag = 0
 
         self.sample_dict = {}
@@ -287,7 +289,7 @@ class ReportData:
     def extract_available_data(self):
         if self.soc_flag:
             # soc_data = {}
-            for sample_file in os.listdir(self.soc_directory):
+            for sample_file in natsorted(os.listdir(self.soc_directory)):
                 sample_id = sample_file.split('.')[0]
                 soc_sample_data = measurement_SOC(self.soc_directory/sample_file)
                 soc_sample_data.summary_stats()
@@ -297,7 +299,7 @@ class ReportData:
                 self.sample_dict[sample_id]['soc_data'] = soc_sample_data 
         if self.dns_flag:
             # dns_data = {}
-            for sample_file in os.listdir(self.dns_directory):
+            for sample_file in natsorted(os.listdir(self.dns_directory)):
                 sample_id = sample_file.split('.')[0]
                 dns_sample_data = measurement_DNS(self.dns_directory/sample_file)
                 dns_sample_data.summary_stats()
@@ -307,7 +309,7 @@ class ReportData:
                 self.sample_dict[sample_id]['dns_data'] = dns_sample_data
         if self.lambda_flag:
             lambda_data = {}
-            for sample_dir in os.listdir(self.lambda_directory):
+            for sample_dir in natsorted(os.listdir(self.lambda_directory)):
                 sample_id = sample_dir
                 lambda_sample_data = measurement_Lambda1050(self.lambda_directory/sample_dir)
                 if sample_id not in self.sample_dict.keys():
@@ -315,11 +317,11 @@ class ReportData:
                 self.sample_dict[sample_id]['lambda_data'] = lambda_sample_data
         
 
-    def report_plots(self, soc_flag = 1, dns_flag = 1, lambda_flag = 1):
+    def report_plots(self): #soc_flag = 1, dns_flag = 1, lambda_flag = 1):
         for sample in self.sample_dict:
             sample_data = self.sample_dict[sample]
             title_str = sample
-            if soc_flag and dns_flag and lambda_flag:
+            if self.soc_flag and self.dns_flag and self.lambda_flag:
                 bands = [(335+380)/2, (400+540)/2, (480+600)/2, (590+720)/2, (700+1100)/2, (1000+1700)/2, (1700+2500)/2]
                 legend_dat = ['Lambda stuff', 'SocHemi', 'SocSpec', 'Dns1', 'Dns2', 'Dns3']
                 dnsY = [sample_data['dns_data'].data_dict.summary_stats['mrad7mean'], sample_data['dns_data'].data_dict.summary_stats['mrad15mean'], sample_data['dns_data'].data_dict.summary_stats['mrad25mean'], sample_data['dns_data'].data_dict.summary_stats['mrad46mean']]

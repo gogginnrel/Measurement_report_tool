@@ -2,10 +2,10 @@ import numpy as np
 import math
 import os
 from pathlib import PureWindowsPath as pw
-from pylatex import Document, Section, Subsection, Subsubsection, Tabular, Tabu, Math, TikZ, Axis, \
+from pylatex import Document, Section, Subsection, Subsubsection, Tabular, LongTable, MultiColumn, Tabu, Math, TikZ, Axis, \
     Plot, Figure, Matrix, Alignat, PageStyle, Head, MiniPage, Foot, LargeText, \
-    MediumText, LineBreak, simple_page_number, NewPage, Command, MultiColumn
-from pylatex.utils import italic, bold
+    MediumText, LineBreak, simple_page_number, NewPage, Command, MultiColumn, Tabularx
+from pylatex.utils import italic, bold, NoEscape
 
 
 class Report:
@@ -16,11 +16,12 @@ class Report:
         self.sample_subtype = sample_subtype
         self.sample_abbr = self.abbrvs[sample_subtype]
         self.date_str = str(datetime_obj)
+        self.data_directory = data_loc
         self.file_title = self.date_str + '_' + self.manufacturer + '_' + self.sample_abbr
 
-    def make_new_project_directory(self, home_dir = pw('C:/Users/tfarrell/OneDrive - NREL/Optical Support/Advanced Optical Materials Lab/Reflectance measurements/Reflectance reports')):
-        if self.file_title not in os.listdir(home_dir):
-            os.mkdir(homedir/self.file_title)
+    # def make_new_project_directory(self, home_dir = pw('C:/Users/tfarrell/OneDrive - NREL/Optical Support/Advanced Optical Materials Lab/Reflectance measurements/Reflectance reports')):
+    #     if self.file_title not in os.listdir(home_dir):
+    #         os.mkdir(homedir/self.file_title)
     
     def generate_pdf(self, meas_data):
         # image_filename = os.path.join(os.path.dirname(__file__), 'kitten.jpg')
@@ -94,66 +95,80 @@ class Report:
             doc.append('Measurement Data for individual samples are given in Table 3.  Graphical representations of these data are displayed in Figure 2.')
             doc.append(LineBreak())
             meas_header = ['Measurement']
-            meas_header.append(meas_data.sample_list)
+            meas_header.append(meas_data.sample_dict) #sample list??
             tab_string = '|l|'
-            for idx, item in enumerate(meas_header)[1:]:
+            for idx, item in enumerate(meas_header[1]):
                 tab_string += 'c|'
             meas_header = tuple(meas_header)
-            with doc.create(Tabular(tab_string)) as table:
-                table.add_hline()
-                table.add_row(meas_header)
-                table.add_hline()
-                table.add_row(('Solar-Weighted Reflectance, Specular, (410-Solar)', str(measurement) + '% +/- ' + str(std_dev)))
-                table.add_hline()
-                table.add_row(('Solar-Weighted Reflectance, Hemispherical, (SOC)', str(measurement) + '% +/- ' + str(std_dev)))
-                table.add_hline()
-                table.add_row(('Solar-Weighted Reflectance, Hemispherical, (Lambda 1050)', str(measurement) + '% +/- ' + str(std_dev)))
-                table.add_hline()
-                table.add_row(('Specularity RMS at 660nm, (D&S)', str(measurement) + 'mrad +/- ' + str(std_dev)))
-                table.add_hline()
-                table.add_row(('Specular Reflectance at 25mrad, 660nm (D&S)', str(measurement) + 'mrad +/- ' + str(std_dev)))
-                table.add_hline()
+            # with doc.create(Tabular(tab_string)) as table:
+            #     table.add_hline()
+            #     table.add_row(meas_header)
+            #     table.add_hline()
+            #     table.add_row(('Solar-Weighted Reflectance, Specular, (410-Solar)', str(measurement) + '% +/- ' + str(std_dev)))
+            #     table.add_hline()
+            #     table.add_row(('Solar-Weighted Reflectance, Hemispherical, (SOC)', str(measurement) + '% +/- ' + str(std_dev)))
+            #     table.add_hline()
+            #     table.add_row(('Solar-Weighted Reflectance, Hemispherical, (Lambda 1050)', str(measurement) + '% +/- ' + str(std_dev)))
+            #     table.add_hline()
+            #     table.add_row(('Specularity RMS at 660nm, (D&S)', str(measurement) + 'mrad +/- ' + str(std_dev)))
+            #     table.add_hline()
+            #     table.add_row(('Specular Reflectance at 25mrad, 660nm (D&S)', str(measurement) + 'mrad +/- ' + str(std_dev)))
+            #     table.add_hline()
 
-        with doc.create(Section('Discussion')):
-            doc.append('Enter data discussion and observations.')
+            with doc.create(Tabularx("|l| X| X| X| X| X| ")) as data_table:
+                data_table.add_hline()
+                data_table.add_row("Measurement", "SWR Specular (410solar)", "SWR Hemispherical (SOC)", "SWR Hemispherical (Lambda 1050)",  "Specularity RMS at 660nm (D&S)", "Specular Reflectance at 25mrad, 660nm (D&S)")
+                data_table.add_hline()
+                #data_table.end_table_header()
+                for key in meas_data.sample_dict:
+                    output = "m% +/- std"
+                    data_table.add_row(key, output, output, output, output, output)
+                
+                data_table.add_hline()
+
+        doc.generate_pdf(self.data_directory/self.file_title, clean_tex=False, compiler='pdflatex')
             
-        doc.append(NewPage())
-        with doc.create(Section('Appendix A: Instruments')):
-            doc.append('The instruments used include a PerkinElmer Lambda 1050 Spectrophotometer (L1050), a Device and Services 15R USB Portable Specular Reflectometer (D&S), and a Solar Optics Corporation 410 Series Portable Reflectometer (SOC). General characteristics of each measurement are provided in Table 4 and are fully detailed in the proceeding sections.')
-            doc.append(LineBreak())
-            with doc.create(Tabular('|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|')) as table:
-                table.add_hline()
-                table.add_row(('Instrument', 'Measurement Type', 'Wavelength\nRanges', 'Incidence\nAngle', 'Measured Spot\nSize', 'Acceptance\nAperture'))
-                table.add_hline()
-                table.add_row(('Lambda 1050+', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
-                table.add_hline()
-                table.add_row(('D&S 15 RGB', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
-                table.add_hline()
-                table.add_row(('SOC 410 Solar', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
-                table.add_hline()
+
+        # with doc.create(Section('Discussion')):
+        #     doc.append('Enter data discussion and observations.')
+            
+        # doc.append(NewPage())
+        # with doc.create(Section('Appendix A: Instruments')):
+        #     doc.append('The instruments used include a PerkinElmer Lambda 1050 Spectrophotometer (L1050), a Device and Services 15R USB Portable Specular Reflectometer (D&S), and a Solar Optics Corporation 410 Series Portable Reflectometer (SOC). General characteristics of each measurement are provided in Table 4 and are fully detailed in the proceeding sections.')
+        #     doc.append(LineBreak())
+        #     with doc.create(Tabular('|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|')) as table:
+        #         table.add_hline()
+        #         table.add_row(('Instrument', 'Measurement Type', 'Wavelength\nRanges', 'Incidence\nAngle', 'Measured Spot\nSize', 'Acceptance\nAperture'))
+        #         table.add_hline()
+        #         table.add_row(('Lambda 1050+', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
+        #         table.add_hline()
+        #         table.add_row(('D&S 15 RGB', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
+        #         table.add_hline()
+        #         table.add_row(('SOC 410 Solar', 'Hemispherical', '250-2500nm, 5nm increments', '8/deg', '0.5cm^2', 'hemispherical'))
+        #         table.add_hline()
 
 
-        with doc.create(Section('Appendix B: Measurement and Analysis Procedure')):
-            with doc.create(Subsection('Sample Preparation')):
-                doc.append('Mirror washing')
-            with doc.create(Subsection('Instrument Setup and Calibration')):
-                with doc.create(Subsubsection('Surface Optics Portable Reflectometer: 410-Solar')):
-                    doc.append('soc')
-                with doc.create(Subsubsection('Devices and Services Specular Reflectometer: 15-RGB')):
-                    doc.append('dns')
-                with doc.create(Subsubsection('PerkinElmer Spectrometer: L1050+')):
-                    doc.append('l1050')
-            with doc.create(Subsection('Results Calculation')):
-                with doc.create(Subsubsection('Solar-weighted Value')):
-                    doc.append('swv')
-                with doc.create(Subsubsection('Mirror Specularity')):
-                    doc.append('specularity rms')
-                with doc.create(Subsubsection('Uncertainty')):
-                    doc.append('uncertainty')
+        # with doc.create(Section('Appendix B: Measurement and Analysis Procedure')):
+        #     with doc.create(Subsection('Sample Preparation')):
+        #         doc.append('Mirror washing')
+        #     with doc.create(Subsection('Instrument Setup and Calibration')):
+        #         with doc.create(Subsubsection('Surface Optics Portable Reflectometer: 410-Solar')):
+        #             doc.append('soc')
+        #         with doc.create(Subsubsection('Devices and Services Specular Reflectometer: 15-RGB')):
+        #             doc.append('dns')
+        #         with doc.create(Subsubsection('PerkinElmer Spectrometer: L1050+')):
+        #             doc.append('l1050')
+        #     with doc.create(Subsection('Results Calculation')):
+        #         with doc.create(Subsubsection('Solar-weighted Value')):
+        #             doc.append('swv')
+        #         with doc.create(Subsubsection('Mirror Specularity')):
+        #             doc.append('specularity rms')
+        #         with doc.create(Subsubsection('Uncertainty')):
+        #             doc.append('uncertainty')
         
-        doc.append(NewPage())
-        with doc.create(Section('References')):
-            doc.append('Refs')
+        # doc.append(NewPage())
+        # with doc.create(Section('References')):
+        #     doc.append('Refs')
 
             # with doc.create(Subsection('Table of something')):
             #     with doc.create(Tabular('rc|cl')) as table:
@@ -202,7 +217,7 @@ class Report:
             #         kitten_pic.add_image(image_filename, width='120px')
             #         kitten_pic.add_caption('Look it\'s on its back')
 
-        doc.generate_pdf(self.data_directory/self.file_title, clean_tex=False, compiler='pdflatex')
+        #doc.generate_pdf(self.data_directory/self.file_title, clean_tex=False, compiler='pdflatex')
 
 
 # test_report = Report('test mfg', 'mirror', 'FSAl', 'Today')
