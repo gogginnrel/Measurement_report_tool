@@ -9,7 +9,7 @@ from pylatex.utils import italic, bold, NoEscape
 
 
 class Report:
-    def __init__(self, manufacturer, sample_type, sample_subtype, datetime_obj, data_loc):
+    def __init__(self, manufacturer, sample_type, sample_subtype, datetime_obj, discussion, data_loc):
         self.abbrvs = {'front-surface aluminum': 'FSAl', 'secondary-surface silver': 'SSAg', 'polymer-silver': 'PAg'}
         self.manufacturer = manufacturer
         self.sample_type = sample_type
@@ -18,6 +18,7 @@ class Report:
         self.date_str = str(datetime_obj)
         self.data_directory = data_loc
         self.file_title = self.date_str + '_' + self.manufacturer + '_' + self.sample_abbr
+        self.discussion_text = discussion
 
     # def make_new_project_directory(self, home_dir = pw('C:/Users/tfarrell/OneDrive - NREL/Optical Support/Advanced Optical Materials Lab/Reflectance measurements/Reflectance reports')):
     #     if self.file_title not in os.listdir(home_dir):
@@ -128,7 +129,7 @@ class Report:
             
 
         with doc.create(Section('Discussion')):
-            doc.append('Enter data discussion and observations.')
+            doc.append(self.discussion_text)
             
         doc.append(NewPage())
         with doc.create(Section('Appendix A: Instruments')):
