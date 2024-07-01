@@ -163,7 +163,7 @@ class measurement_ET100:
         self.populate = 0
 
 class measurement_Lambda1050:
-    def __init__(self, sample_dir):
+    def __init__(self, sample_dir, lambda_standard_file, lambda_spectrum):
         self.data_dict = ReflectanceData('lambda')
         for file in os.listdir(sample_dir):
             if '.Control' in file:
@@ -173,7 +173,7 @@ class measurement_Lambda1050:
             elif '.Sample' in file:
                 rawSample = pd.read_csv(sample_dir/file)
         astmWeights = pd.read_csv(sample_dir/'astm.csv')
-        standardSpectra = pd.read_csv(sample_dir/'standard.csv')
+        standardSpectra = pd.read_excek(lambda_standard_file, sheet_name=lambda_spectrum)
         standards = list(standardSpectra['%R'])
         weights = list(astmWeights['Weight'])
         self.data_dict.control = list(controlFile[' %R'])
@@ -286,7 +286,7 @@ class ReportData:
                 os.replace(self.soc_directory/item, destination)
         self.soc_directory = self.soc_directory/'txtFiles'
 
-    def extract_available_data(self):
+    def extract_available_data(self, lambda_standard_file, lambda_spectrum):
         if self.soc_flag:
             # soc_data = {}
             for sample_file in natsorted(os.listdir(self.soc_directory)):
@@ -311,7 +311,7 @@ class ReportData:
             lambda_data = {}
             for sample_dir in natsorted(os.listdir(self.lambda_directory)):
                 sample_id = sample_dir
-                lambda_sample_data = measurement_Lambda1050(self.lambda_directory/sample_dir)
+                lambda_sample_data = measurement_Lambda1050(self.lambda_directory/sample_dir, lambda_standard_file, lambda_spectrum)
                 if sample_id not in self.sample_dict.keys():
                     self.sample_dict[sample_id] = {}
                 self.sample_dict[sample_id]['lambda_data'] = lambda_sample_data

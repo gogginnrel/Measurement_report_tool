@@ -9,16 +9,20 @@ from pylatex.utils import italic, bold, NoEscape
 
 
 class Report:
-    def __init__(self, manufacturer, sample_type, sample_subtype, datetime_obj, discussion, data_loc):
+    def __init__(self, manufacturer, sample_type, sample_subtype, author, author_email, datetime_obj, discussion, data_loc, output_dir):
         self.abbrvs = {'front-surface aluminum': 'FSAl', 'secondary-surface silver': 'SSAg', 'polymer-silver': 'PAg'}
         self.manufacturer = manufacturer
         self.sample_type = sample_type
         self.sample_subtype = sample_subtype
         self.sample_abbr = self.abbrvs[sample_subtype]
+        self.author = author,
+        self.author_email = author_email
         self.date_str = str(datetime_obj)
         self.data_directory = data_loc
+        self.output_dir = output_dir
         self.file_title = self.date_str + '_' + self.manufacturer + '_' + self.sample_abbr
         self.discussion_text = discussion
+
 
     # def make_new_project_directory(self, home_dir = pw('C:/Users/tfarrell/OneDrive - NREL/Optical Support/Advanced Optical Materials Lab/Reflectance measurements/Reflectance reports')):
     #     if self.file_title not in os.listdir(home_dir):
@@ -54,13 +58,13 @@ class Report:
             doc.append(LineBreak())
             doc.append(LineBreak())
             doc.append(LineBreak())
-            doc.append(MediumText(("Tucker Farrell")))
+            doc.append(MediumText((self.author[0])))
             doc.append(LineBreak())
             doc.append(MediumText(("Concentrating Solar Power Program")))
             doc.append(LineBreak())
             doc.append(MediumText(("National Renewable Energy Laboratory")))
             doc.append(LineBreak())
-            doc.append(MediumText(("Email: Tucker.Farrell@nrel.gov")))
+            doc.append(MediumText((self.author_email)))
             doc.append(LineBreak())
             doc.append(MediumText(self.date_str))
 
@@ -169,7 +173,7 @@ class Report:
         with doc.create(Section('References')):
             doc.append('Refs')
 
-        doc.generate_pdf(self.data_directory/self.file_title, clean_tex=False, compiler='pdflatex')
+        doc.generate_pdf(self.output_dir/self.file_title, clean_tex=False, compiler='pdflatex')
 
         #     with doc.create(Subsection('Table of something')):
         #         with doc.create(Tabular('rc|cl')) as table:
