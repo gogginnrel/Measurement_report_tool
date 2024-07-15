@@ -9,7 +9,7 @@ from pylatex.utils import italic, bold, NoEscape
 
 
 class Report:
-    def __init__(self, manufacturer, sample_type, sample_subtype, author, author_email, datetime_obj, discussion, data_loc, output_dir):
+    def __init__(self, manufacturer, sample_type, sample_subtype, author, author_email, datetime_obj, data_loc, output_dir):
         self.abbrvs = {'front-surface aluminum': 'FSAl', 'secondary-surface silver': 'SSAg', 'polymer-silver': 'PAg'}
         self.manufacturer = manufacturer
         self.sample_type = sample_type
@@ -17,11 +17,16 @@ class Report:
         self.sample_abbr = self.abbrvs[sample_subtype]
         self.author = author,
         self.author_email = author_email
+        self.author_phone = "665-5534"
+        self.requestor = "Fortunate Navigator"
+        self.requestor_email = "fn@gmail.com"
+        self.requestor_phone = "665-6665"
         self.date_str = str(datetime_obj)
         self.data_directory = data_loc
         self.output_dir = output_dir
         self.file_title = self.date_str + '_' + self.manufacturer + '_' + self.sample_abbr
-        self.discussion_text = discussion
+        #self.discussion_text = discussion
+        self.reportid = "00001"
 
 
     # def make_new_project_directory(self, home_dir = pw('C:/Users/tfarrell/OneDrive - NREL/Optical Support/Advanced Optical Materials Lab/Reflectance measurements/Reflectance reports')):
@@ -53,20 +58,46 @@ class Report:
         with doc.create(MiniPage(align='c')):
             doc.append(LargeText(bold("Solar Mirror Reflectance Measurement Report")))
             doc.append(LineBreak())
-            doc.append(MediumText((self.file_title)))
-            doc.append(LineBreak())
-            doc.append(LineBreak())
-            doc.append(LineBreak())
-            doc.append(LineBreak())
-            doc.append(MediumText((self.author[0])))
-            doc.append(LineBreak())
-            doc.append(MediumText(("Concentrating Solar Power Program")))
-            doc.append(LineBreak())
-            doc.append(MediumText(("National Renewable Energy Laboratory")))
-            doc.append(LineBreak())
-            doc.append(MediumText((self.author_email)))
+            doc.append(MediumText((self.reportid)))
             doc.append(LineBreak())
             doc.append(MediumText(self.date_str))
+            doc.append(LineBreak())
+
+            # with doc.create(Tabular('c c')) as table:
+            #     table.add_row(("Prepared by: " + str(self.author), "Requestor: "))
+            #     table.add_row(("Email: " + str(self.author_email), "Email: "))
+            #     table.add_row(("Phone: " + str(self.author_phone), "Phone: "))
+            #     table.add_row("National Renewable Energy Laboratory", "")
+            #     table.add_row("15013 Denver West Parkway", "")
+            #     table.add_row("Golden, CO 80401", "")
+        
+        doc.append(LineBreak())
+        with doc.create(Tabular("c c")) as heading_table:
+            doc.append(LineBreak())
+            author = MiniPage(align='l', width=NoEscape(r"0.51\textwidth"))
+            author.append("Prepared by: " + self.author[0])
+            author.append("\n")
+            author.append("Email: " + self.author_email)
+            author.append("\n")
+            author.append("Phone: " + self.author_phone)
+            author.append("\n")
+            author.append("National Renewable Energy Laboratory")
+            author.append("\n")
+            author.append("15013 Denver West Parkway")
+            author.append("\n")
+            author.append("Golden, CO 80401")
+
+            requestor = MiniPage(align='l', width=NoEscape(r"0.51\textwidth"))
+            requestor.append("Prepared by: " + self.requestor)
+            requestor.append("\n")
+            requestor.append("Email: " + self.requestor_email)
+            requestor.append("\n")
+            requestor.append("Phone: " + self.requestor_phone)
+            requestor.append("\n")
+
+            heading_table.add_row([author, requestor])
+            heading_table.add_empty_row()
+
 
         with doc.create(Section('Mirror Sources', numbering=None)):
             doc.append('Mirror sources are outlined in Table 1 and the tested mirror samples are illustrated in Figure 1.')
@@ -76,7 +107,7 @@ class Report:
                 table.add_hline()
                 table.add_row(('Manufacturer', 'Sample ID', 'No. Received', 'No. Sampled', 'Sample Size\n[cm]', 'Description'))
                 table.add_hline()
-                table.add_row((self.manufacturer, 'AL-MS', 3, 2, '21x30', 'Front-surface aluminum'))
+                table.add_row((self.manufacturer, 'AL-MS', 3, 2, '21x30', self.sample_type))
                 table.add_hline()
                 table.add_row((MultiColumn(6, align='|l|', data='Sample discussion box'),))
                 table.add_hline()
@@ -120,20 +151,21 @@ class Report:
             #     table.add_row(('Specular Reflectance at 25mrad, 660nm (D&S)', str(measurement) + 'mrad +/- ' + str(std_dev)))
             #     table.add_hline()
 
-            with doc.create(Tabularx("|l| X| X| X| X| X| ")) as data_table:
+            with doc.create(Tabularx("|l| X| X| X| X| ")) as data_table:
                 data_table.add_hline()
-                data_table.add_row("Measurement", "SWR Specular (410solar)", "SWR Hemispherical (SOC)", "SWR Hemispherical (Lambda 1050)",  "Specularity RMS at 660nm (D&S)", "Specular Reflectance at 25mrad, 660nm (D&S)")
+                # removed "Specularity RMS at 660nm (D&S)"
+                data_table.add_row("Measurement", "SWR Specular (410solar)", "SWR Hemispherical (SOC)", "SWR Hemispherical (Lambda 1050)", "Specular Reflectance at 25mrad, 660nm (D&S)")
                 data_table.add_hline()
                 #data_table.end_table_header()
                 for key in meas_data.sample_dict:
                     output = "m% +/- std"
-                    data_table.add_row(key, output, output, output, output, output)
+                    data_table.add_row(key, output, output, output, output)
                 
                 data_table.add_hline()
             
 
-        with doc.create(Section('Discussion')):
-            doc.append(self.discussion_text)
+        # with doc.create(Section('Discussion')):
+        #     doc.append(self.discussion_text)
             
         doc.append(NewPage())
         with doc.create(Section('Appendix A: Instruments')):
