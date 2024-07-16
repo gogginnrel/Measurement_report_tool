@@ -5,6 +5,11 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox
 import pandas as pd
+import phonenumbers
+import re
+from typing import Pattern, Iterable
+from copy import deepcopy
+from dataclasses import dataclass, field
 
 import report_classes
 import meas_classes
@@ -62,20 +67,30 @@ class windows(tk.Tk):
         sample = self.frames["SamplePage"]
         authreq = self.frames["AuthorRequestorPage"]
 
-        manufacturer = sample.manufacturer_entry.get()
-        sample_type = sample.sample_entry.get()
-        sample_subtype = sample.subsample_entry.get()
-        lambda_spectrum = main.drop_selected.get()
+        sample_dict = {}
+        sample_dict.update({"Manufacturer": sample.manufacturer_entry.get()})
+        sample_dict.update({"Sample Type": sample.sample_entry.get()})
+        sample_dict.update({"Sample Subtype": sample.subsample_entry.get()})
+        sample_dict.update({"Sample Size": sample.sample_size_entry.get()})
+        sample_dict.update({"Lambda Spectrum": main.drop_selected.get()})
 
-        name = authreq.name_entry.get()
-        email = authreq.email_entry.get()
+        authreq_dict = {}
+        authreq_dict.update({"Author Name": authreq.author_name_entry.get()})
+        authreq_dict.update({"Author Email": authreq.author_email_entry.get()})
+        authreq_dict.update({"Author Phone": authreq.author_phone_entry.get()})
+
+        authreq_dict.update({"Requestor Name": authreq.requestor_name_entry.get()})
+        authreq_dict.update({"Requestor Email": authreq.requestor_email_entry.get()})
+        authreq_dict.update({"Requestor Phone": authreq.requestor_phone_entry.get()})
+        authreq_dict.update({"Requestor Address Street": authreq.requestor_address_street_entry.get()})
+        authreq_dict.update({"Requestor Address CSZ": authreq.requestor_address_csz_entry.get()})
 
         date = datetime.date.today()
 
-        new_report = report_classes.Report(manufacturer, sample_type, sample_subtype, name, email, date, self.data_directory, self.output_dir)
+        new_report = report_classes.Report(sample_dict, authreq_dict, date, self.data_directory, self.output_dir)
 
-        meas_data = meas_classes.ReportData(data_directory)
-        meas_data.extract_available_data(lambda_standard_file.name, self.drop_selected)
+        meas_data = meas_classes.ReportData(self.data_directory)
+        meas_data.extract_available_data(main.lambda_standard_file.name, sample_dict["Lambda Spectrum"])
         meas_data.report_plots()
 
         new_report.generate_pdf(meas_data)
@@ -217,6 +232,22 @@ class SamplePage(tk.Frame):
         elif empty == 0:
             controller.show_frame("MainPage") 
 
+Char: Pattern = re.compile('[a-z0-9]', re.I)
+
+@dataclass
+class FormEntryFormat_dc:
+    valid :Pattern = None
+    separator :str = None
+    marks :list = field(default_factory=list)
+    strict :bool = False
+
+    def config(self, ascopy:bool = True, **data):
+        c = deepcopy(self) if ascopy else self
+        for key in c.__dict__:
+            if key in data:
+                c.__dict__[key] = data[key]
+        return c
+
 class AuthorRequestorPage(tk.Frame):
     def __init__(self, parent, controller):
         tk.Frame.__init__(self, parent)
@@ -224,26 +255,65 @@ class AuthorRequestorPage(tk.Frame):
         label.grid(row=0, column=0, columnspan=2)
 
         #labels
-        # manu_label = tk.Label(self, text = "Enter Manufacturer: ", font=("Roboto", 12), justify="left", anchor="w")
-        # sample_label = tk.Label(self, text = "Enter Sample Type: ", font=("Roboto", 12), justify="left", anchor="w")
-        # subsample_label = tk.Label(self, text = "Enter Sample Subtype: ", font=("Roboto", 12), justify="left", anchor="w")
-        # sample_size_label = tk.Label(self, text = "Enter Sample Size (nxm): ", font=("Roboto", 12), justify="left", anchor="w")
+        author_header_label = tk.Label(self, text = "Author Information", font=("Roboto", 14), justify="left", anchor="w")
+        requestor_header_label = tk.Label(self, text = "Requestor Information", font=("Roboto", 14), justify="left", anchor="w")
 
-        header_label = tk.Label(self, text = "Header Inputs", font=("Roboto", 12), justify="left", anchor="w")
-        name_label = tk.Label(self, text = "Name: ", font=("Roboto", 12), justify="left", anchor="w")
-        email_label = tk.Label(self, text = "Email: ", font=("Roboto", 12), justify="left", anchor="w")
+        author_name_label = tk.Label(self, text = "Author Name: ", font=("Roboto", 12), justify="left", anchor="w")
+        author_email_label = tk.Label(self, text = "Author Email: ", font=("Roboto", 12), justify="left", anchor="w")
+        author_phone_label = tk.Label(self, text = "Author Phone: ", font=("Roboto", 12), justify="left", anchor="w")
+
+        requestor_name_label = tk.Label(self, text = "Requestor Name: ", font=("Roboto", 12), justify="left", anchor="w")
+        requestor_email_label = tk.Label(self, text = "Requestor Email: ", font=("Roboto", 12), justify="left", anchor="w")
+        requestor_phone_label = tk.Label(self, text = "Requestor Phone: ", font=("Roboto", 12), justify="left", anchor="w")
+        requestor_address_label = tk.Label(self, text = "Requestor Address: ", font=("Roboto", 12))
+        requestor_address_street_label = tk.Label(self, text = "Requestor Street: ", font=("Roboto", 12), justify="left", anchor="w")
+        requestor_address_csz_label = tk.Label(self, text = "Requestor City, State, and Zipcode: ", font=("Roboto", 10), justify="left", anchor="w")
+
+        spacer1 = tk.Label(self, text="")
+        spacer2 = tk.Label(self, text="")
+        spacer3 = tk.Label(self, text="")
+        spacer4 = tk.Label(self, text="")
 
         #entries 
-        self.name_entry = tk.Entry(self)
-        self.email_entry = tk.Entry(self)
+        self.author_name_entry = tk.Entry(self)
+        self.author_email_entry = tk.Entry(self)
+        self.author_phone_entry = self.phone_form_field(PhoneFormat)
+
+        self.requestor_name_entry = tk.Entry(self)
+        self.requestor_email_entry = tk.Entry(self)
+        self.requestor_phone_entry = self.phone_form_field(PhoneFormat)
+        self.requestor_address_street_entry = tk.Entry(self)
+        self.requestor_address_csz_entry = tk.Entry(self)
+
 
         #label grid placement
-        name_label.grid(row=1, column=0, padx=50, sticky=tk.W)
-        email_label.grid(row=2, column=0, padx=50, sticky=tk.W)
-        
+        author_header_label.grid(row=1, column=0, columnspan=2)
+        author_name_label.grid(row=2, column=0, padx=50, sticky=tk.W)
+        author_email_label.grid(row=3, column=0, padx=50, sticky=tk.W)
+        author_phone_label.grid(row=4, column=0, padx=50, sticky=tk.W)
+
+        spacer1.grid(row=5, column=0)
+
+        requestor_header_label.grid(row=6, column=0, columnspan=2)
+        requestor_name_label.grid(row=7, column=0, padx=50, sticky=tk.W)
+        requestor_email_label.grid(row=8, column=0, padx=50, sticky=tk.W)
+        requestor_phone_label.grid(row=9, column=0, padx=50, sticky=tk.W)
+
+        spacer3.grid(row=10, column=0)
+        requestor_address_label.grid(row=11, column=0, columnspan=2)
+        requestor_address_street_label.grid(row=12, column=0)
+        requestor_address_csz_label.grid(row=13, column=0)
+
         #entry grid placement
-        self.name_entry.grid(row=1, column=1, padx=10)
-        self.email_entry.grid(row=2, column=1, padx=10)
+        self.author_name_entry.grid(row=2, column=1, padx=10)
+        self.author_email_entry.grid(row=3, column=1, padx=10)
+        self.author_phone_entry.grid(row=4, column=1, padx=10)
+
+        self.requestor_name_entry.grid(row=7, column=1, padx=10)
+        self.requestor_email_entry.grid(row=8, column=1, padx=10)
+        self.requestor_phone_entry.grid(row=9, column=1, padx=10)
+        self.requestor_address_street_entry.grid(row=12, column=1, columnspan=2, ipadx=50)
+        self.requestor_address_csz_entry.grid(row=13, column=1, columnspan=2, ipadx=50)
 
         switch_window_button = tk.Button(
             self,
@@ -251,12 +321,19 @@ class AuthorRequestorPage(tk.Frame):
             command=lambda: self.validation(controller)
             #command=lambda: controller.show_frame("MainPage"),
         )
-        switch_window_button.grid(row=5, column=0, columnspan=2)
+
+        spacer4.grid(row=14, column=0)
+        switch_window_button.grid(row=15, column=0, columnspan=2)
 
     def validation(self, controller):
         inputs = []
-        inputs.append(self.name_entry.get())
-        inputs.append(self.email_entry.get())
+        inputs.append(self.author_name_entry.get())
+        inputs.append(self.author_email_entry.get())
+        inputs.append(self.author_phone_entry.get())
+
+        inputs.append(self.requestor_name_entry.get())
+        inputs.append(self.requestor_email_entry.get())
+        inputs.append(self.requestor_phone_entry.get())
 
         empty = 0
         for i in inputs:    
@@ -268,6 +345,51 @@ class AuthorRequestorPage(tk.Frame):
             messagebox.showinfo('Message', msg)
         elif empty == 0:
             controller.show_frame("MainPage") 
+    
+    def phone_form_field(self, f:FormEntryFormat_dc, **kwargs) -> tk.Entry:
+        entry = tk.Entry(self, **kwargs)
+
+        def offset(separator:str, marks:Iterable):
+            sep_marks = []
+            offset = 0
+
+            for i, sep in enumerate(entry.get()):
+                if sep == separator:
+                    sep_marks.append(i)
+
+            n = len(sep_marks)
+            if n: 
+                offset = max(0, marks[n - 1] - sep_marks[-1])
+
+            return offset
+
+        def validate(text):
+            return not (f.valid.match(text) is None)
+
+        if f.valid:
+            val_cmd = entry.register(validate)
+            entry.configure(validate="all", validatecommand=(val_cmd, '%P'))
+
+        def format(event, separator:str, marks:Iterable, strict:bool):
+            if event.keysym != 'BackSpace':
+                i = entry.index('insert')
+                if Char.match(event.char) is None and (i in marks or not strict):
+                    event.char = separator
+                else:
+                    if i + offset(separator, marks) in marks:
+                        event.char = f'{separator}{event.char}'
+                entry.insert(i, event.char)
+
+                return 'break'
+        
+        if f.marks and f.separator:
+            entry.bind('<Key>', lambda e: format(e, f.separator, f.marks, f.strict))
+
+        return entry
+
+global PhoneFormat 
+PhoneFormat = FormEntryFormat_dc(re.compile('^(\d{1,3}(-(\d{1,3}(-(\d{1,4})?)?)?)?)?$'      ), '-' , [3, 7], True)
+
 
 
 

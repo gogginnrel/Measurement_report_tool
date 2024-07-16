@@ -9,18 +9,20 @@ from pylatex.utils import italic, bold, NoEscape
 
 
 class Report:
-    def __init__(self, manufacturer, sample_type, sample_subtype, author, author_email, datetime_obj, data_loc, output_dir):
+    def __init__(self, sample_dict, authreq_dict, datetime_obj, data_loc, output_dir):
         self.abbrvs = {'front-surface aluminum': 'FSAl', 'secondary-surface silver': 'SSAg', 'polymer-silver': 'PAg'}
-        self.manufacturer = manufacturer
-        self.sample_type = sample_type
-        self.sample_subtype = sample_subtype
-        self.sample_abbr = self.abbrvs[sample_subtype]
-        self.author = author,
-        self.author_email = author_email
-        self.author_phone = "665-5534"
-        self.requestor = "Fortunate Navigator"
-        self.requestor_email = "fn@gmail.com"
-        self.requestor_phone = "665-6665"
+        self.manufacturer = sample_dict["Manufacturer"]
+        self.sample_type = sample_dict["Sample Type"]
+        self.sample_subtype = sample_dict["Sample Subtype"]
+        self.sample_abbr = self.abbrvs[self.sample_subtype]
+        self.author = authreq_dict["Author Name"]
+        self.author_email = authreq_dict["Author Email"]
+        self.author_phone = authreq_dict["Author Phone"]
+        self.requestor = authreq_dict["Requestor Name"]
+        self.requestor_email = authreq_dict["Requestor Email"]
+        self.requestor_phone = authreq_dict["Requestor Phone"]
+        self.requestor_address_street = authreq_dict["Requestor Address Street"]
+        self.requestor_address_csz = authreq_dict["Requestor Address CSZ"]
         self.date_str = str(datetime_obj)
         self.data_directory = data_loc
         self.output_dir = output_dir
@@ -75,7 +77,7 @@ class Report:
         with doc.create(Tabular("c c")) as heading_table:
             doc.append(LineBreak())
             author = MiniPage(align='l', width=NoEscape(r"0.51\textwidth"))
-            author.append("Prepared by: " + self.author[0])
+            author.append("Prepared by: " + self.author)
             author.append("\n")
             author.append("Email: " + self.author_email)
             author.append("\n")
@@ -88,12 +90,15 @@ class Report:
             author.append("Golden, CO 80401")
 
             requestor = MiniPage(align='l', width=NoEscape(r"0.51\textwidth"))
-            requestor.append("Prepared by: " + self.requestor)
+            requestor.append("Requestor: " + self.requestor)
             requestor.append("\n")
             requestor.append("Email: " + self.requestor_email)
             requestor.append("\n")
             requestor.append("Phone: " + self.requestor_phone)
             requestor.append("\n")
+            requestor.append(self.requestor_address_street)
+            requestor.append("\n")
+            requestor.append(self.requestor_address_csz)
 
             heading_table.add_row([author, requestor])
             heading_table.add_empty_row()
