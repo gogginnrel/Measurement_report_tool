@@ -13,8 +13,10 @@ class Report:
         self.abbrvs = {'front-surface aluminum': 'FSAl', 'secondary-surface silver': 'SSAg', 'polymer-silver': 'PAg'}
         self.manufacturer = sample_dict["Manufacturer"]
         self.sample_type = sample_dict["Sample Type"]
-        self.sample_subtype = sample_dict["Sample Subtype"]
-        self.sample_abbr = self.abbrvs[self.sample_subtype]
+        self.sample_subtype_material = sample_dict["Sample Subtype Material"]
+        self.sample_subtype_surface = sample_dict["Sample Subtype Surface"]
+        self.sample_subtype_thickness = sample_dict["Sample Subtype Thickness"]
+        #self.sample_abbr = self.abbrvs[self.sample_subtype]
         self.author = authreq_dict["Author Name"]
         self.author_email = authreq_dict["Author Email"]
         self.author_phone = authreq_dict["Author Phone"]
@@ -26,7 +28,7 @@ class Report:
         self.date_str = str(datetime_obj)
         self.data_directory = data_loc
         self.output_dir = output_dir
-        self.file_title = self.date_str + '_' + self.manufacturer + '_' + self.sample_abbr
+        self.file_title = self.date_str + '_' + self.manufacturer + '_' + self.sample_subtype_material + self.sample_subtype_surface + self.sample_subtype_thickness
         #self.discussion_text = discussion
         self.reportid = "00001"
 

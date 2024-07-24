@@ -70,9 +70,18 @@ class windows(tk.Tk):
         sample_dict = {}
         sample_dict.update({"Manufacturer": sample.manufacturer_entry.get()})
         sample_dict.update({"Sample Type": sample.sample_entry.get()})
-        sample_dict.update({"Sample Subtype": sample.subsample_entry.get()})
         sample_dict.update({"Sample Size": sample.sample_size_entry.get()})
         sample_dict.update({"Lambda Spectrum": main.drop_selected.get()})
+        sample_dict.update({"Sample Subtype Material": sample.sample_material})
+
+        if(sample_dict["Sample Subtype Material"] == "Other"):
+            sample_dict.update({"Sample Subtype Material": sample.sample_subtype_mat_entry.get()})
+            sample_dict.update({"Sample Subtype Surface": sample.sample_subtype_surface_entry.get()})
+            sample_dict.update({"Sample Subtype Thickness": sample.sample_subtype_thickness_entry.get()})
+        else:
+            sample_dict.update({"Sample Subtype Surface": sample.sample_subtype_surface_selected.get()})
+            sample_dict.update({"Sample Subtype Thickness": sample.sample_subtype_thickness_selected.get()})
+
 
         authreq_dict = {}
         authreq_dict.update({"Author Name": authreq.author_name_entry.get()})
@@ -181,11 +190,28 @@ class SamplePage(tk.Frame):
         label = tk.Label(self, text="Enter Sample Information", foreground = "white", background='#0079C2', height=1, width = 40, font=("Roboto", 13))
         label.grid(row=0, column=0, columnspan=2)
 
+        self.sample_material = ""
+        self.sample_surface = ""
+        self.sample_thickness = ""
+
         #labels
-        manu_label = tk.Label(self, text = "Enter Manufacturer: ", font=("Roboto", 12), justify="left", anchor="w")
-        sample_label = tk.Label(self, text = "Enter Sample Type: ", font=("Roboto", 12), justify="left", anchor="w")
-        subsample_label = tk.Label(self, text = "Enter Sample Subtype: ", font=("Roboto", 12), justify="left", anchor="w")
-        sample_size_label = tk.Label(self, text = "Enter Sample Size (nxm): ", font=("Roboto", 12), justify="left", anchor="w")
+        self.manu_label = tk.Label(self, text = "Enter Manufacturer: ", font=("Roboto", 12), justify="left", anchor="w")
+        self.sample_label = tk.Label(self, text = "Enter Sample Type: ", font=("Roboto", 12), justify="left", anchor="w")
+        self.sample_size_label = tk.Label(self, text = "Enter Sample Size (nxm): ", font=("Roboto", 12), justify="left", anchor="w")
+        self.sample_subtype_label = tk.Label(self, text = "Select Sample Subtype: ", font=("Roboto", 12), justify="left", anchor="w")
+
+        self.sample_subtype_mat_label = tk.Label(self, text = "Select Material: ", font=("Roboto", 11), justify="right", anchor="e")
+        self.sample_subtype_surface_label = tk.Label(self, text = "Select Surface: ", font=("Roboto", 11), justify="right", anchor="e")
+        self.sample_subtype_thickness_label = tk.Label(self, text = "Select Thickness: ", font=("Roboto", 11), justify="right", anchor="e")
+
+        self.sample_subtype_mat_entry_label = tk.Label(self, text = "Enter Material: ", font=("Roboto", 11), justify="right", anchor="e")
+        self.sample_subtype_surface_entry_label = tk.Label(self, text = "Enter Surface: ", font=("Roboto", 11), justify="right", anchor="e")
+        self.sample_subtype_thickness_entry_label = tk.Label(self, text = "Enter Thickness: ", font=("Roboto", 11), justify="right", anchor="e")
+
+        
+
+        spacer1 = tk.Label(self, text="")
+        spacer2 = tk.Label(self, text="")
 
         #entries 
         self.manufacturer_entry = tk.Entry(self)
@@ -193,17 +219,49 @@ class SamplePage(tk.Frame):
         self.subsample_entry = tk.Entry(self)
         self.sample_size_entry = tk.Entry(self)
 
+        self.sample_subtype_mat_entry = tk.Entry(self)
+        self.sample_subtype_surface_entry = tk.Entry(self)
+        self.sample_subtype_thickness_entry = tk.Entry(self)
+
+        # sample subtype option menu
+        self.sample_subtype_mat_selected = tk.StringVar()
+        self.sample_subtype_surface_selected = tk.StringVar()
+        self.sample_subtype_thickness_selected = tk.StringVar()
+
+
+        self.sample_subtype_mat_dropdown = tk.OptionMenu(self, self.sample_subtype_mat_selected, "Silvered Glass", "Silver Polymer Film", "Enhanced Aluminum", "Other", command=self.on_sample_subtype_select)
+        self.sample_subtype_mat_selected.set("Silvered Glass")
+        self.sample_subtype_surface_dropdown = tk.OptionMenu(self, self.sample_subtype_surface_selected, "First Surface", "Second Surface")
+        self.sample_subtype_surface_selected.set("First Surface")
+        self.sample_subtype_thickness_dropdown = tk.OptionMenu(self, self.sample_subtype_thickness_selected, "0.95mm", "1.6mm", "3mm", "4mm")
+        self.sample_subtype_thickness_selected.set("0.95mm")
+
+
+
+
         #label grid placement
-        manu_label.grid(row=1, column=0, padx=50, sticky=tk.W)
-        sample_label.grid(row=2, column=0, padx=50, sticky=tk.W)
-        subsample_label.grid(row=3, column=0, padx=50, sticky=tk.W)
-        sample_size_label.grid(row=4, column=0, padx = 50, sticky=tk.W)
+        self.manu_label.grid(row=1, column=0, padx=50, sticky=tk.W)
+        self.sample_label.grid(row=2, column=0, padx=50, sticky=tk.W)
+        self.sample_size_label.grid(row=3, column=0, padx = 50, sticky=tk.W)
+        spacer1.grid(row=4, column=0)
+        self.sample_subtype_label.grid(row=5, column=0, columnspan=2, padx=50)
 
         #entry grid placement
         self.manufacturer_entry.grid(row=1, column=1, padx=10)
         self.sample_entry.grid(row=2, column=1, padx=10)
-        self.subsample_entry.grid(row=3, column=1, padx=10)
-        self.sample_size_entry.grid(row=4, column=1, padx=10)
+        self.sample_size_entry.grid(row=3, column=1, padx=10)
+
+        self.sample_subtype_mat_label.grid(row=6, column=0)
+        self.sample_subtype_surface_label.grid(row=8, column=0)
+        self.sample_subtype_thickness_label.grid(row=9, column=0)
+
+        self.sample_subtype_mat_dropdown.grid(row=6, column=1, sticky=tk.W)
+        self.sample_subtype_surface_dropdown.grid(row=8, column=1, sticky=tk.W)
+        self.sample_subtype_thickness_dropdown.grid(row=9, column=1, sticky=tk.W)
+
+        self.sample_material = self.sample_subtype_mat_selected.get()
+        self.sample_surface = self.sample_subtype_surface_selected.get()
+        self.sample_thickness = self.sample_subtype_thickness_selected.get()
 
 
         switch_window_button = tk.Button(
@@ -212,13 +270,13 @@ class SamplePage(tk.Frame):
             command=lambda: self.validation(controller)
             #command=lambda: controller.show_frame("MainPage"),
         )
-        switch_window_button.grid(row=5, column=0, columnspan=2)
+        spacer2.grid(row=12, column=0)
+        switch_window_button.grid(row=13, column=0, columnspan=2)
 
     def validation(self, controller):
         inputs = []
         inputs.append(self.manufacturer_entry.get())
         inputs.append(self.sample_entry.get())
-        inputs.append(self.subsample_entry.get())
         inputs.append(self.sample_size_entry.get())
 
         empty = 0
@@ -231,6 +289,41 @@ class SamplePage(tk.Frame):
             messagebox.showinfo('Message', msg)
         elif empty == 0:
             controller.show_frame("MainPage") 
+    
+    def on_sample_subtype_select(self, controller):
+        selected = self.sample_subtype_mat_selected.get()
+        if(selected == 'Other'):
+            self.sample_subtype_surface_label.grid_forget()
+            self.sample_subtype_thickness_dropdown.grid_forget()
+            self.sample_subtype_surface_dropdown.grid_forget()
+            self.sample_subtype_thickness_dropdown.grid_forget()
+
+            self.sample_subtype_mat_entry_label.grid(row=7, column=0)
+            self.sample_subtype_surface_entry_label.grid(row=8, column=0)
+            self.sample_subtype_thickness_entry_label.grid(row=9, column=0)
+
+            self.sample_subtype_mat_entry.grid(row=7, column=1)
+            self.sample_subtype_surface_entry.grid(row=8, column=1)
+            self.sample_subtype_thickness_entry.grid(row=9, column=1)
+
+            self.sample_material = self.sample_subtype_mat_selected.get()
+
+        else:
+            self.sample_subtype_mat_entry_label.grid_forget()
+            self.sample_subtype_surface_entry_label.grid_forget()
+            self.sample_subtype_thickness_entry_label.grid_forget()
+            self.sample_subtype_mat_entry.grid_forget()
+            self.sample_subtype_surface_entry.grid_forget()
+            self.sample_subtype_thickness_entry.grid_forget()
+
+            self.sample_subtype_mat_label.grid(row=6, column=0)
+            self.sample_subtype_surface_label.grid(row=8, column=0)
+            self.sample_subtype_thickness_label.grid(row=9, column=0)
+
+            self.sample_subtype_surface_dropdown.grid(row=8, column=1, sticky=tk.W)
+            self.sample_subtype_thickness_dropdown.grid(row=9, column=1, sticky=tk.W)
+
+            self.sample_material = self.sample_subtype_mat_selected.get()
 
 Char: Pattern = re.compile('[a-z0-9]', re.I)
 
