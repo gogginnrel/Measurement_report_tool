@@ -4,7 +4,8 @@ import os
 from pathlib import PureWindowsPath as pw
 from pylatex import Document, Section, Subsection, Subsubsection, Tabular, LongTable, MultiColumn, Tabu, Math, TikZ, Axis, \
     Plot, Figure, Matrix, Alignat, PageStyle, Head, MiniPage, Foot, LargeText, \
-    MediumText, LineBreak, simple_page_number, NewPage, Command, MultiColumn, Tabularx
+    MediumText, LineBreak, simple_page_number, NewPage, Command, MultiColumn, Tabularx, Itemize
+from pylatexenc import latexencode
 from pylatex.utils import italic, bold, NoEscape
 
 
@@ -119,9 +120,22 @@ class Report:
                 table.add_row((MultiColumn(6, align='|l|', data='Sample discussion box'),))
                 table.add_hline()
 
-        with doc.create(Section('Measurement Procedure')):
-            doc.append('The standard initial characterization of a mirror sample consists of the following measurements at NREL:')
-            doc.append(LineBreak())
+        with doc.create(Section('Measurement Parameter and Method Description')):
+            encode_header = latexencode.unicode_to_latex('Three different instruments are being used to measure relevant reflectance parameters in agreement with the SolarPACES Reflectance Measurement Guideline. Reflectance is defined as a function of wavelength λ, incidence angle θi and acceptance aperture angle φ. All values reported here for acceptance angle φ refer to the angle related to the aperture radius (as opposed to the full cone angle related to aperture diameter).')
+            doc.append(NoEscape(encode_header))
+            with doc.create(Itemize()) as itemize:
+                item1 = latexencode.unicode_to_latex('SWR hemispherical: Solar weighted hemispherical reflectance ρs,h([λa,λb],θi,h) is measured with a spectrophotometer Lambda1050 and the SOC Solar 410 across the spectrum of λ = 250-2500 nm and incidence angle θi = 8 deg (L1050) and θi = 20 deg (SOC) . The solar weighting is performed according to appendix B.3.1 using the solar spectrum from ASTM G 173-03 for AM 1.5.')
+                item2 = latexencode.unicode_to_latex('Specular reflectance ρλ,φ (λ,θi,φ) is measured with the D&S reflectometer at λ = 660 nm and distinct acceptance angles φ ranging from 3.5 mrad to 23 mrad.')
+                item3 = latexencode.unicode_to_latex('Specular reflectance loss is defined as the difference between the hemispherical reflectance ρλ,h(660nm,θi,h) and specular relfectance ρλ,φ (660nm,θi,7.5mrad) at λ = 660nm. It is assumed that a loss in specular reflectance at this wavelength is representative for the behavior across the spectrum and therefore also represents a corresponding loss in solar weighted reflectance at φ = 7.5 mrad.')
+                item4 = latexencode.unicode_to_latex('SWR diffuse: Solar weighted diffuse reflectance ρs,d([λa,λb],θi,d) is measured with the SOC Solar 410 at incidence angle of θi = 20 deg within 7 wavelength bands that span the spectrum of λ = 335-2500 nm. The diffuse reflectance is measured excluding radiation reflected in the specular direction at an acceptance angle of approximately φ = 106 mrad. A difference of this value compared to the SWR hemispherical (measured also with the SOC) indicates and underlying, broadly diffuse component to the mirror’s reflectance behavior that will not contribute to any CSP application.')
+                itemize.add_item(NoEscape(item1))
+                itemize.add_item(NoEscape(item2))
+                itemize.add_item(NoEscape(item3))
+                itemize.add_item(NoEscape(item4))
+                itemize.append(Command("ldots"))
+
+            # doc.append(LineBreak())
+            doc.append('The standard characterization of a mirror sample consists of the following measurements at NREL: ')
             doc.append(LineBreak())
             with doc.create(Tabular("|p{3cm}|p{4cm}|p{8cm}|")) as table:
                 table.add_hline()
@@ -165,8 +179,24 @@ class Report:
                 data_table.add_hline()
                 #data_table.end_table_header()
                 for key in meas_data.sample_dict:
-                    output = "m% +/- std"
-                    data_table.add_row(key, output, output, output, output)
+                    if 'soc_data' in meas_data.sample_dict[key]:
+                        solar410_specular_SWR = str(np.round(meas_data.sample_dict[key]['soc_data'].data_dict.summary_stats['specular']['avg'], 2)) + "% +/- " + str(np.round(meas_data.sample_dict[key]['soc_data'].data_dict.summary_stats['specular']['std_error'], 2))
+                        soc_hemispherical_SWR = str(np.round(meas_data.sample_dict[key]['soc_data'].data_dict.summary_stats['hemispherical']['avg'], 2)) + "% +/- " + str(np.round(meas_data.sample_dict[key]['soc_data'].data_dict.summary_stats['hemispherical']['std_error'], 2))
+                    else:
+                        solar410_specular_SWR = "m% +/- std"
+                        soc_hemispherical_SWR = "m% +/- std"
+                    
+                    if 'dns_data' in meas_data.sample_dict[key]:
+                        dns_specular_reflectance_25mrad660nm = str(np.round(meas_data.sample_dict[key]['dns_data'].data_dict.summary_stats['mrad25mean'], 2)) + "% +/- " + str(np.round(meas_data.sample_dict[key]['dns_data'].data_dict.summary_stats['mrad25stderr'], 2))
+                    else:
+                        dns_specular_reflectance_25mrad660nm = "m% +/- std"
+
+                    if 'lambda_data' in meas_data.sample_dict[key]:
+                        lambda1050_hemispherical_SWR = str(np.round(meas_data.sample_dict[key]['lambda_data'].data_dict.summary_stats['hemispherical']['avg'], 2)) + "% +/- " + str(np.round(meas_data.sample_dict[key]['lambda_data'].data_dict.summary_stats['hemispherical']['std_error'], 2))
+                    else:
+                        lambda1050_hemispherical_SWR = "m% +/- std"
+
+                    data_table.add_row(key, solar410_specular_SWR, soc_hemispherical_SWR, dns_specular_reflectance_25mrad660nm, lambda1050_hemispherical_SWR)
                 
                 data_table.add_hline()
             

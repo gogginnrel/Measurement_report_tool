@@ -12,7 +12,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 
 import report_classes
-import meas_classes
+import measurement_classes
 import analysis_classes
 
 import datetime
@@ -98,7 +98,7 @@ class windows(tk.Tk):
 
         new_report = report_classes.Report(sample_dict, authreq_dict, date, self.data_directory, self.output_dir)
 
-        meas_data = meas_classes.ReportData(self.data_directory)
+        meas_data = measurement_classes.ReportData(self.data_directory)
         meas_data.extract_available_data(main.lambda_standard_file.name, sample_dict["Lambda Spectrum"])
         meas_data.report_plots()
 
