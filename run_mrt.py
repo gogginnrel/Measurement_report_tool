@@ -490,6 +490,8 @@ if __name__ == "__main__":
     testObj = windows()
     testObj.mainloop()
 
+    print("WOwee")
+
 
 
 
