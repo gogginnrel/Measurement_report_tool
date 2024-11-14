@@ -173,7 +173,7 @@ class measurement_Lambda1050:
             elif '.Sample' in file:
                 rawSample = pd.read_csv(sample_dir/file)
         astmWeights = pd.read_csv(sample_dir/'astm.csv')
-        standardSpectra = pd.read_excek(lambda_standard_file, sheet_name=lambda_spectrum)
+        standardSpectra = pd.read_excel(lambda_standard_file, sheet_name=lambda_spectrum)
         standards = list(standardSpectra['%R'])
         weights = list(astmWeights['Weight'])
         self.data_dict.control = list(controlFile[' %R'])
