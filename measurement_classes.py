@@ -29,7 +29,7 @@ class ReflectanceData:
             self.control = {}
             self.blank = {}
             self.processed = {}
-            self.solarweighted = {}
+            self.solarweighted = []
             self.summary_stats = {}
 
 class measurement_SOC:  # reads a single measurement file
@@ -165,32 +165,77 @@ class measurement_ET100:
 class measurement_Lambda1050:
     def __init__(self, sample_dir, lambda_standard_file, lambda_spectrum):
         self.data_dict = ReflectanceData('lambda')
+        sample_files = []
         for file in os.listdir(sample_dir):
-            if '.Control' in file:
-                controlFile = pd.read_csv(sample_dir/file)
-            elif '.Blank' in file:
-                blankFile = pd.read_csv(sample_dir/file)
-            elif '.Sample' in file:
-                rawSample = pd.read_csv(sample_dir/file)
-        astmWeights = pd.read_csv(sample_dir/'astm.csv')
-        standardSpectra = pd.read_excel(lambda_standard_file, sheet_name=lambda_spectrum)
-        standards = list(standardSpectra['%R'])
+            if 'deg' in file:
+                degFile = pd.read_csv(sample_dir/file)
+                sample_files.append(list(degFile[' %T']))
+            elif 'G04009' in file:
+                baselineFile = pd.read_csv(sample_dir/file)
+                self.data_dict.baseline = list(baselineFile[' %T'])
+            elif 'Zeroline' in file:
+                zerolineFile = pd.read_csv(sample_dir/file)
+                self.data_dict.zeroline = list(zerolineFile[' %T'])
+                
+                
+        current_dir = os.getcwd()
+        astmWeights = pd.read_csv(current_dir + "/refs/astmWeights.csv")
+        standardSpectra = pd.read_excel(lambda_standard_file, sheet_name=lambda_spectrum, header=None )
+
+        standards = list(standardSpectra.iloc[:,1]) 
         weights = list(astmWeights['Weight'])
-        self.data_dict.control = list(controlFile[' %R'])
-        self.data_dict.blank = list(blankFile[' %R'])
-        self.data_dict.raw = list(rawSample[' %R'])
+      
+        #blank = zeroline?
+        #control = baseline?
+
         self.spectrum = list(astmWeights['nm'])
-        self.data_dict.processed = [(x-self.data_dict.blank[idx])/(self.data_dict.control[idx]-self.data_dict.blank[idx])*standards[idx]*100 for idx, x in enumerate(self.data_dict.raw)]
-        weightedR = [(x-self.data_dict.blank[idx])/(self.data_dict.control[idx]-self.data_dict.blank[idx])*standards[idx]*weights[idx] for idx, x in enumerate(self.data_dict.raw)]
-        num = np.sum(weightedR)
-        self.data_dict.solarweighted = (np.sum(weightedR)-weightedR[0]/2-weightedR[-1]/2)/(np.sum(weights)-weights[0]/2-weights[-1]/2)
+        
+        for sample in sample_files:
+            self.data_dict.processed = [(x-self.data_dict.zeroline[idx])/(self.data_dict.baseline[idx]-self.data_dict.zeroline[idx])*standards[idx]*100 for idx, x in enumerate(sample)]
+            weightedR = [(x-self.data_dict.zeroline[idx])/(self.data_dict.baseline[idx]-self.data_dict.zeroline[idx])*standards[idx]*weights[idx] for idx, x in enumerate(sample)]
+            solarweight = (np.sum(weightedR)-weightedR[0]/2-weightedR[-1]/2)/(np.sum(weights)-weights[0]/2-weights[-1]/2)
+            self.data_dict.solarweighted.append(solarweight)
+
+
+        # for data in data_files:
+        #     weighted_measurements = np.multiply(data, standards)
+        #     weighted_measurements = np.multiply(weighted_measurements, weights)
+        #     swv = (np.sum(weighted_measurements)-weighted_measurements[0]/2-weighted_measurements[-1]/2)/(np.sum(weights)-weights[0]/2-weights[-1]/2)
+        #     self.data_dict.solarweighted.append(swv)
+
+
+        #self.data_dict.hemispherical_swv = (np.sum(weightedR)-weightedR[0]/2-weightedR[-1]/2)/(np.sum(weights)-weights[0]/2-weights[-1]/2)
         # swAbsorp = 1-self.data_dict.solarweighted
+
+    def summary_stats(self, printFlag = 0):
+        average_hemispherical = np.average(list(self.data_dict.solarweighted))
+        semHemi = stdev(list(self.data_dict.solarweighted))  # stats.sem()
+        countHemi = len(list(self.data_dict.solarweighted))
+        dfHemi = countHemi-1
+        # dfSpec = countSpec-1
+        alpha = .025
+        cvHemi = stats.t.ppf(1.0 - alpha, dfHemi)
+        # cvSpec = stats.t.ppf(1.0-alpha, dfSpec)
+        # semHemiCheck = np.std(hemi)/math.sqrt(countHemi)
+        # print('Check it', semHemiCheck, semHemi)
+        hemi_dict = {'avg': average_hemispherical, 'std_error': semHemi, 'num_samp': countHemi, 'uncertainty': semHemi*cvHemi}
+        # spec_dict = {'avg': average_specular, 'std_error': semSpec, 'num_samp': countSpec, 'uncertainty': semSpec*cvSpec}
+        self.data_dict.summary_stats['hemispherical'] = hemi_dict
+        # hemiStats.append([avgHemi, semHemi, countHemi, semHemi*cvHemi])
+        # specStats.append([avgSpec, semSpec, countSpec, semSpec*cvSpec])
+        if printFlag:
+            print('Stats', semHemi*cvHemi, semSpec*cvSpec)
+            print('Sample ID: ', key)
+            print('Number of samples: ', len(hemi))
+            print('Hemispherical Solar Weighted Value: ', avgHemi, '+/-', semHemi*cvHemi)
+            print('Hemi spread: ', max(hemi)-min(hemi))
+            print('Hemi SE: ', semHemi)
 
 class measurement_DNS:
     def __init__(self, dns_csv_file):
         self.populate = 0
         self.data_dict = ReflectanceData('dns')
-        dnsBook = pd.read_excel(dns_csv_file)
+        dnsBook = pd.read_excel(dns_csv_file )
         keys = list(dnsBook.keys())
         mrad7 = [x[2] for x in dnsBook.values[1:]]
         mrad15 = [x[3] for x in dnsBook.values[1:]]
@@ -206,7 +251,9 @@ class measurement_DNS:
         mrad25Mean = np.average(self.data_dict.raw['mrad25'])
         mrad46Mean = np.average(self.data_dict.raw['mrad46'])
 
-        mrad25SEM = stats.sem(self.data_dict.raw['mrad25'])
+
+
+        mrad25SEM = stdev(self.data_dict.raw['mrad25'])
         df = len(self.data_dict.raw['mrad25']) - 1
         alpha = 0.025
         cv = stats.t.ppf(1.0 - alpha, df)
@@ -214,7 +261,7 @@ class measurement_DNS:
         # RMS under construction - use matlab for now
         # datStatistics[entry] = [mrad25Mean, uncertainty, mrad7Mean, mrad15Mean, mrad46Mean]
         # datArray[entry] = [mrad46, mrad25, mrad15, mrad7]
-        self.data_dict.summary_stats= {'mrad25mean': mrad25Mean, 'uncertainty': uncertainty, 'mrad7mean': mrad7Mean, 'mrad15mean': mrad15Mean, 'mrad46mean': mrad46Mean}
+        self.data_dict.summary_stats= {'mrad25mean': mrad25Mean, 'mrad25stderr': mrad25SEM,'uncertainty': uncertainty, 'mrad7mean': mrad7Mean, 'mrad15mean': mrad15Mean, 'mrad46mean': mrad46Mean}
 
     def get_specularity(self):
         aperture = np.array([46, 25, 15, 7])/2
@@ -312,6 +359,7 @@ class ReportData:
             for sample_dir in natsorted(os.listdir(self.lambda_directory)):
                 sample_id = sample_dir
                 lambda_sample_data = measurement_Lambda1050(self.lambda_directory/sample_dir, lambda_standard_file, lambda_spectrum)
+                lambda_sample_data.summary_stats()
                 if sample_id not in self.sample_dict.keys():
                     self.sample_dict[sample_id] = {}
                 self.sample_dict[sample_id]['lambda_data'] = lambda_sample_data
