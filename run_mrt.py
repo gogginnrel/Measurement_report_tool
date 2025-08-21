@@ -10,10 +10,10 @@ import re
 from typing import Pattern, Iterable
 from copy import deepcopy
 from dataclasses import dataclass, field
+import sys
 
-import report_classes
 import measurement_classes
-import analysis_classes
+import word_report
 
 import datetime
 
@@ -35,11 +35,6 @@ class windows(tk.Tk):
 
         self.frames = {}
 
-        # for F in (MainPage, AuthorPage):
-        #     frame = F(parent=container, controller=self)
-
-        #     self.frames[F] = frame
-        #     frame.grid(row=0, column=0, sticky="nsew")
 
         self.frames["MainPage"] = MainPage(parent=container, controller=self)
         self.frames["SamplePage"] = SamplePage(parent=container, controller=self)
@@ -60,8 +55,194 @@ class windows(tk.Tk):
 
     def open_output_dir(self):
         self.output_dir = Path ( filedialog.askdirectory() )
+    
+    def generate_report(self):
+        
+        def check_refs():
+            success = True
 
-    def generate_report(self):   
+            if getattr(sys, 'frozen', False):
+                base_path = os.path.dirname(sys.executable)
+            else:
+                base_path = os.path.dirname(os.path.abspath(__file__))
+
+            if 'refs' not in os.listdir(base_path):
+                print("Missing 'refs' directory.")
+                return False
+
+            refs_path = os.path.join(base_path, 'refs')
+            required_files = ['astmWeights.csv', 'basefileforMRTreports.docx']
+
+            actual_files = os.listdir(refs_path)
+            for required in required_files:
+                if required not in actual_files:
+                    print(f"Missing required file: {required}")
+                    success = False
+
+            return success
+                    
+        def check_folders(folder_directory):
+            accept = {'dns', 'soc', 'lambda1050'}
+            actual = set(os.listdir(folder_directory))
+
+            # Ensure only the expected 3 entries exist
+            if actual != accept:
+                return False
+
+            # Ensure all are directories
+            for item in accept:
+                item_path = os.path.join(folder_directory, item)
+                if not os.path.isdir(item_path):
+                    return False
+
+            return True
+        
+        def has_subfolders(directory_path):
+            all_subfolders=True
+            empty= False
+            if len(os.listdir(directory_path))==0:
+                empty= True
+
+            for item in os.listdir(directory_path):
+                item_path = os.path.join(directory_path, item)
+                if os.path.isdir(item_path)==False:
+                    all_subfolders=False
+                else:
+                    pass
+            
+            return (all_subfolders, empty)
+        
+        def check_dns(dns_dir):
+            success = True
+            files = os.listdir(dns_dir)
+            
+            # Check there is exactly one file
+            if len(files) != 1:
+                success = False
+            else:
+                item = files[0]
+                item_path = os.path.join(dns_dir, item)
+
+                # Check if it's an Excel file
+                if not item.lower().endswith(('.xlsx', '.xls')):
+                    success = False
+                else:
+                    # Load the Excel file
+                    dnsbook = pd.read_excel(item_path)
+                    if dnsbook.shape[1] < 7 or dnsbook.shape[0] < 2:
+                        return False
+                    # Check second row matches expected header
+                    print(dnsbook.iloc[0, :7].tolist())
+                    if dnsbook.iloc[0, :7].tolist() != ['Sample', 'Position', '4.6mrad', '7mrad', '15 mrad', '25 mrad', '46 mrad']:
+                        success = False
+
+                    # Check measurement values
+                    measurements = dnsbook.iloc[1:, 2:7].values.tolist()
+                    for row in measurements:
+                        for i in row:
+                            if isinstance(i, (int, float)) and not math.isnan(i):
+                                continue
+                            else:
+                                success = False
+            return success
+        
+
+
+        def check_soc(soc_dir):
+            success=True
+            if len(os.listdir(soc_dir))!=1:
+                success=False
+            for item in os.listdir(soc_dir):
+                pre, ext = os.path.splitext(item)
+                if ext not in ['.ems', '.txt']:
+                    success=False
+            return success
+            
+        def check_lambda1050(lambda_1050_dir):
+            expected = ['Baseline', 'Zeroline']
+            deg_count = 0
+            found = {key: False for key in expected}
+            success = True
+
+            for item in os.listdir(lambda_1050_dir):
+                pre, ext = os.path.splitext(item)
+                if ext.lower() != '.csv':
+                    print(f"Invalid file extension in: {item}")
+                    return False
+
+                matched = [key for key in expected if key.lower() in pre.lower()]
+                if 'deg' in pre.lower():
+                    if matched:
+                        print(f"File '{item}' mixes 'deg' with another keyword.")
+                        return False
+                    deg_count += 1
+                elif len(matched) == 1:
+                    key = matched[0]
+                    if found[key]:
+                        print(f"Duplicate file for '{key}' found: {item}")
+                        return False
+                    found[key] = True
+                else:
+                    print(f"File '{item}' doesn't match any required pattern.")
+                    return False
+
+            if not all(found.values()):
+                print(f"Missing required file(s): {[k for k, v in found.items() if not v]}")
+                success = False
+            if deg_count == 0:
+                print("No 'deg' file(s) found.")
+                success = False
+
+            return success
+        
+        def check_standard(standard_file):
+            success = True
+
+            try:
+                lambda_file = pd.ExcelFile(standard_file)
+            except Exception as e:
+                print(f"Error opening file: {e}")
+                return False
+
+            expected_column_a = list(range(2500, 249, -5))  # From 2500 to 250 inclusive
+
+            for sheet_name in lambda_file.sheet_names:
+                try:
+                    df = lambda_file.parse(sheet_name, header=None)
+
+                    if df.shape[1] < 2:
+                        print(f"Sheet '{sheet_name}' has fewer than 2 columns.")
+                        success = False
+                        continue
+
+                    # Check Column A
+                    column_a = df.iloc[:451, 0].tolist()
+                    if column_a != expected_column_a:
+                        print(f"Column A in sheet '{sheet_name}' does not match the expected descending sequence from 2500 to 250.")
+                        success = False
+
+                    # Check Column B
+                    column_b = df.iloc[:451, 1]
+                    if not column_b.apply(lambda x: isinstance(x, (float, int)) and not pd.isna(x)).all():
+                        print(f"Column B in sheet '{sheet_name}' contains non-float/non-NaN values.")
+                        success = False
+
+                except Exception as e:
+                    print(f"Error processing sheet '{sheet_name}': {e}")
+                    success = False
+
+            return success
+        
+
+        # each file needs to have deg, Zeroline, or Baseline in the name, but it cant have more than one of the names. 
+        # after check folders, has subfolders, we have 3 correct folders, either full of sub directories or empty
+        # for the subfolders, check____ should be run on the subfolders within each instrument folder
+        # needs to escape if instrument folders are empty 
+        # check____ should be able to handle empty subfolders
+        # if any of the checks fail, there needs to be a return statement and a message
+        
+
+
         #discussion = discussion_text.get("1.0", "end-1c")
         main = self.frames["MainPage"]
         sample = self.frames["SamplePage"]
@@ -71,7 +252,7 @@ class windows(tk.Tk):
         sample_dict.update({"Manufacturer": sample.manufacturer_entry.get()})
         sample_dict.update({"Sample Type": sample.sample_entry.get()})
         sample_dict.update({"Sample Size": sample.sample_size_entry.get()})
-        sample_dict.update({"Lambda Spectrum": main.drop_selected.get()})
+        sample_dict.update({"Lambda Spectrum": main.drop_selected.get()}) 
         sample_dict.update({"Sample Subtype Material": sample.sample_material})
 
         if(sample_dict["Sample Subtype Material"] == "Other"):
@@ -95,14 +276,76 @@ class windows(tk.Tk):
         authreq_dict.update({"Requestor Address CSZ": authreq.requestor_address_csz_entry.get()})
 
         date = datetime.date.today()
+        
+        # check if key fields have been filled
+        #-------------------------------------------------------------------
+        if (not hasattr(self, 'data_directory') or self.data_directory is None or # check that key fields are filled out
+            not hasattr(self, 'output_dir') or self.output_dir is None or
+            not hasattr(main, 'lambda_standard_file') or main.lambda_standard_file.name is None):
+            
+            msg = "The data directory, or output directory, or lambda standard file has not been selected"
+            messagebox.showinfo('Message', msg)
+            return
+        # check if folder structure is correct
+        if check_standard(main.lambda_standard_file.name)==False:
+            msg = "The formatting of the lambda standard file is incorrect (the file which contains known reflectivities of reference standards), make sure the formatting meets the guidelines"
+            messagebox.showinfo('Message', msg)
+            return
 
-        new_report = report_classes.Report(sample_dict, authreq_dict, date, self.data_directory, self.output_dir)
+        if check_folders(self.data_directory)==False:
+            msg = "The data directory format is not correct (make sure data directory has the EXACT subfolders dns, soc, lambda1050)"
+            messagebox.showinfo('Message', msg)
+            return
+        if check_refs()==False:
+            msg = "The 'refs' folder is not formatted correctly, make sure refs is in the same directory as the MRT" \
+            "program, and it contains the EXACT files: 'astmWeights.csv','basefileforMRTreports.docx'"
+            messagebox.showinfo('Message', msg)
+            return
 
+        # check if each folder only has subfolders
+        empty_count=0
+        for folders in os.listdir(self.data_directory):
+            if has_subfolders(os.path.join(self.data_directory,folders))[1]==True:
+                empty_count+=1
+            if has_subfolders(os.path.join(self.data_directory,folders))[0]==False:
+                msg = "make sure the subfolders within dns, soc and lambda1050 are subfolders for each sample"
+                messagebox.showinfo('Message', msg)
+                return
+            else:
+                pass
+        if empty_count==3:
+            msg = "The dns, soc, and L1050 folders are empty"
+            messagebox.showinfo('Message', msg)
+            return
+        
+        for instrument in os.listdir(self.data_directory):
+            instrument_path=os.path.join(self.data_directory,instrument)
+            for sample in os.listdir(instrument_path): # this loop does not run if dns, soc, lambda1050 are empty
+                sample_path= os.path.join(instrument_path,sample)
+                if instrument=='dns':
+                    if check_dns(sample_path)==False:
+                        msg = "There is an error in the formating of the 'dns' file, its subfolders, or files within the subfolders"
+                        messagebox.showinfo('Message', msg)
+                        return
+                if instrument=='lambda1050':
+                    if check_lambda1050(sample_path)==False:
+                        msg = "There is an error in the formating of the 'lambda1050' file, its subfolders, or files within the subfolders"
+                        messagebox.showinfo('Message', msg)
+                        return
+                if instrument=='soc':
+                    if check_soc(sample_path)==False:
+                        msg = "There is an error in the formating of the 'soc' file, its subfolders, or files within the subfolders"
+                        messagebox.showinfo('Message', msg)
+                        return
+        #-------------------------------------------------------------------------
+
+        #new_report = report_classes.Report(sample_dict, authreq_dict, date, self.data_directory, self.output_dir)
+        doc_report = word_report.Report2(sample_dict, authreq_dict, date, self.data_directory, self.output_dir)
         meas_data = measurement_classes.ReportData(self.data_directory)
         meas_data.extract_available_data(main.lambda_standard_file.name, sample_dict["Lambda Spectrum"])
-        meas_data.report_plots()
-
-        new_report.generate_pdf(meas_data)
+        meas_data.report_plots4(self.output_dir)
+        doc_report.new_word_doc(meas_data)
+        print('Success')
 
 
 class MainPage(tk.Frame):
@@ -111,8 +354,8 @@ class MainPage(tk.Frame):
 
         #labels
         greeting = tk.Label(self, text="Measurement Report Generator", foreground = "white", background='#0079C2', height=2, width = 40, font=("Roboto", 14))
-        data_label = tk.Label(self, text = "Select data directory: ", font=("Roboto", 12))
-        lambdas_label = tk.Label(self, text = "Select lambda standard file: ", font=("Roboto", 12), justify="left", anchor="w")
+        data_label = tk.Label(self, text = "Select data directory (parent directory around files for each instrument): ", font=("Roboto", 12))
+        lambdas_label = tk.Label(self, text = "Select file of sample standards for Lambda 1050: ", font=("Roboto", 12), justify="left", anchor="w")
         sample_inputs_label = tk.Label(self, text = "Enter Sample Information: ", font=("Roboto", 12), justify="left", anchor="w")
         authreq_inputs_label = tk.Label(self, text = "Enter Author/Requestor Information: ", font=("Roboto", 12), justify="left", anchor="w")
        
@@ -168,7 +411,13 @@ class MainPage(tk.Frame):
 
     def open_lambda_standard_file(self):
         self.lambda_standard_file = filedialog.askopenfile(mode='r', filetypes=[("Excel Files", "*.xlsx")])
+        #print(self.lambda_standard_file.name+' is <- from def open_lambda_standard_file')
+        if self.lambda_standard_file is None:
+
+            return  # Exit the function early to prevent errors
+        
         lambda_file = pd.ExcelFile(self.lambda_standard_file.name)
+
         
         sheet_names = lambda_file.sheet_names
 
@@ -229,12 +478,12 @@ class SamplePage(tk.Frame):
         self.sample_subtype_thickness_selected = tk.StringVar()
 
 
-        self.sample_subtype_mat_dropdown = tk.OptionMenu(self, self.sample_subtype_mat_selected, "Silvered Glass", "Silver Polymer Film", "Enhanced Aluminum", "Other", command=self.on_sample_subtype_select)
-        self.sample_subtype_mat_selected.set("Silvered Glass")
-        self.sample_subtype_surface_dropdown = tk.OptionMenu(self, self.sample_subtype_surface_selected, "First Surface", "Second Surface")
-        self.sample_subtype_surface_selected.set("First Surface")
-        self.sample_subtype_thickness_dropdown = tk.OptionMenu(self, self.sample_subtype_thickness_selected, "0.95mm", "1.6mm", "3mm", "4mm")
-        self.sample_subtype_thickness_selected.set("0.95mm")
+        self.sample_subtype_mat_dropdown = tk.OptionMenu(self, self.sample_subtype_mat_selected, "Silvered Glass", "Silver Polymer Film", "Enhanced Aluminum", "Other", "NA", command=self.on_sample_subtype_select)
+        self.sample_subtype_mat_selected.set("NA")
+        self.sample_subtype_surface_dropdown = tk.OptionMenu(self, self.sample_subtype_surface_selected, "First Surface", "Second Surface", "NA")
+        self.sample_subtype_surface_selected.set("NA")
+        self.sample_subtype_thickness_dropdown = tk.OptionMenu(self, self.sample_subtype_thickness_selected, "0.95mm", "1.6mm", "3mm", "4mm", "NA")
+        self.sample_subtype_thickness_selected.set("NA")
 
 
 
@@ -438,6 +687,8 @@ class AuthorRequestorPage(tk.Frame):
             messagebox.showinfo('Message', msg)
         elif empty == 0:
             controller.show_frame("MainPage") 
+        
+
     
     def phone_form_field(self, f:FormEntryFormat_dc, **kwargs) -> tk.Entry:
         entry = tk.Entry(self, **kwargs)
@@ -481,7 +732,7 @@ class AuthorRequestorPage(tk.Frame):
         return entry
 
 global PhoneFormat 
-PhoneFormat = FormEntryFormat_dc(re.compile('^(\d{1,3}(-(\d{1,3}(-(\d{1,4})?)?)?)?)?$'      ), '-' , [3, 7], True)
+PhoneFormat = FormEntryFormat_dc(re.compile(r'^(\d{1,3}(-(\d{1,3}(-(\d{1,4})?)?)?)?)?$'), '-', [3, 7], True)
 
 
 
@@ -490,7 +741,7 @@ if __name__ == "__main__":
     testObj = windows()
     testObj.mainloop()
 
-    print("WOwee")
+
 
 
 
